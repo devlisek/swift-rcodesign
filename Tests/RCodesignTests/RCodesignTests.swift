@@ -4,7 +4,7 @@ import Testing
 
 struct RCodesignTests {
     @Test func signingErrorsCrossTheCBridge() {
-        #expect(throws: RCodesign.Error.self) {
+        #expect(throws: StringError.self) {
             try RCodesign.sign(at: URL(fileURLWithPath: "/dev/null"), identity: .adHoc)
         }
     }
@@ -16,8 +16,8 @@ struct RCodesignTests {
                 identity: .certificate(certificateDER: Data(), privateKeyPEM: Data())
             )
             Issue.record("An empty certificate identity was accepted")
-        } catch let error as RCodesign.Error {
-            #expect(error.message.contains("invalid signing certificate"))
+        } catch let error as StringError {
+            #expect(error.description.contains("invalid signing certificate"))
         } catch {
             Issue.record(error)
         }
@@ -31,8 +31,8 @@ struct RCodesignTests {
                 options: .init(entitlements: ["../Widget.appex": xml])
             )
             Issue.record("A non-relative entitlement path was accepted")
-        } catch let error as RCodesign.Error {
-            #expect(error.message.contains("normalized relative bundle path"))
+        } catch let error as StringError {
+            #expect(error.description.contains("normalized relative bundle path"))
         } catch {
             Issue.record(error)
         }
@@ -59,7 +59,7 @@ struct RCodesignTests {
     }
 
     @Test func readingErrorsCrossTheCBridge() {
-        #expect(throws: RCodesign.Error.self) {
+        #expect(throws: StringError.self) {
             try RCodesign.entitlements(at: URL(fileURLWithPath: "/dev/null"))
         }
     }

@@ -26,11 +26,6 @@ public enum RCodesign {
         }
     }
 
-    public struct Error: Swift.Error, Sendable, LocalizedError {
-        public let message: String
-        public var errorDescription: String? { message }
-    }
-
     /// Sign a filesystem path using an ad-hoc or certificate identity. A nil output signs in place.
     ///
     /// This uses apple-codesign's metadata import and bundle signing policies.
@@ -42,7 +37,7 @@ public enum RCodesign {
         options: SigningOptions = .init()
     ) throws {
         guard input.isFileURL, output?.isFileURL != false else {
-            throw Error(message: "Signing requires file URLs")
+            throw StringError("Signing requires file URLs")
         }
         try withOptionalCString(input.path) { inputPath in
             try withOptionalCString(output?.path) { outputPath in
@@ -55,7 +50,7 @@ public enum RCodesign {
                                 entitlements_count: entitlements.count,
                                 shallow: options.shallow ? 1 : 0
                             )
-                            try check { rcodesign_sign(inputPath, outputPath, identity, &native, $0) }
+                            try check("rcodesign_sign") { rcodesign_sign(inputPath, outputPath, identity, &native, $0) }
                         }
                     }
                 }
@@ -69,12 +64,12 @@ public enum RCodesign {
     /// with DER used when XML is absent. This does not verify the signature or trust.
     public static func entitlements(at input: URL) throws -> Data? {
         guard input.isFileURL else {
-            throw Error(message: "Reading entitlements requires a file URL")
+            throw StringError("Reading entitlements requires a file URL")
         }
         return try withOptionalCString(input.path) { inputPath in
             var output = rcodesign_buffer()
             defer { rcodesign_buffer_free(&output) }
-            try check { rcodesign_read_entitlements(inputPath, &output, $0) }
+            try check("rcodesign_read_entitlements") { rcodesign_read_entitlements(inputPath, &output, $0) }
             guard let data = output.data else { return nil }
             return Data(bytes: data, count: output.len)
         }
@@ -108,7 +103,7 @@ public enum RCodesign {
     ) throws -> Result {
         let sorted = mapping.sorted { $0.key < $1.key }
         guard !sorted.contains(where: { $0.key.utf8.contains(0) }) else {
-            throw Error(message: "Bundle paths must not contain NUL bytes")
+            throw StringError("Bundle paths must not contain NUL bytes")
         }
         let paths = sorted.map { Data(($0.key + "\0").utf8) as NSData }
         let plists = sorted.map { $0.value as NSData }
@@ -127,11 +122,11 @@ public enum RCodesign {
         }
     }
 
-    private static func check(_ operation: (UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>) -> Int32) throws {
+    private static func check(_ name: String, _ operation: (UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>) -> Int32) throws {
         var error: UnsafeMutablePointer<CChar>?
         defer { rcodesign_error_free(error) }
         guard operation(&error) == 0 else {
-            throw Error(message: error.map { String(cString: $0) } ?? "Unknown apple-codesign error")
+            throw StringError("\(name): \(error.map { String(cString: $0) } ?? "unknown error")")
         }
     }
 
@@ -140,7 +135,16 @@ public enum RCodesign {
         body: (UnsafePointer<CChar>?) throws -> Result
     ) throws -> Result {
         guard let string else { return try body(nil) }
-        guard !string.utf8.contains(0) else { throw Error(message: "Strings must not contain NUL bytes") }
+        guard !string.utf8.contains(0) else { throw StringError("Strings must not contain NUL bytes") }
         return try string.withCString(body)
+    }
+}
+
+public struct StringError: Swift.Error, Sendable, LocalizedError, CustomStringConvertible {
+    public let description: String
+    public var errorDescription: String? { description }
+
+    public init(_ description: String) {
+        self.description = description
     }
 }
