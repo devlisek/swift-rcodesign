@@ -145,11 +145,51 @@ jobs:
           path: ${{ runner.temp }}/${{ matrix.triple }}.tar.gz
           if-no-files-found: error
 
+  build-bsd:
+    needs: validate
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            triple: x86_64-unknown-freebsd
+          - runner: ubuntu-24.04-arm
+            triple: aarch64-unknown-freebsd
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: vmactions/freebsd-vm@v1.6.1
+      - name: Install Rust toolchain
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt,clippy
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            rustup target add --toolchain 1.95.0 $(./scripts/build.sh --list-targets)
+          fi
+
+      - name: Build and test
+        run: |
+          set -euo pipefail
+          make test
+
+      - name: Pack architecture slice
+        env:
+          TRIPLE: ${{ matrix.triple }}
+        run: |
+          set -euo pipefail
+          tar -C out/RCodesignBinary.artifactbundle -czf "$RUNNER_TEMP/$TRIPLE.tar.gz" "$TRIPLE"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: slice-${{ matrix.triple }}
+          path: ${{ runner.temp }}/${{ matrix.triple }}.tar.gz
+          if-no-files-found: error
+
   release:
     needs:
       - validate
       - build-linux
       - build-apple
+      - build-bsd
     runs-on: ubuntu-24.04
     env:
       ARCHIVE: RCodesignBinary.artifactbundle.zip
@@ -190,6 +230,8 @@ jobs:
           test -f "$BUNDLE/x86_64-apple-ios-simulator/librcodesign_ffi.a"
           test -f "$BUNDLE/aarch64-unknown-linux-gnu/librcodesign_ffi.a"
           test -f "$BUNDLE/x86_64-unknown-linux-gnu/librcodesign_ffi.a"
+          test -f "$BUNDLE/aarch64-unknown-freebsd/librcodesign_ffi.a"
+          test -f "$BUNDLE/x86_64-unknown-freebsd/librcodesign_ffi.a"
           swift test
 
       - name: Archive artifact bundle
