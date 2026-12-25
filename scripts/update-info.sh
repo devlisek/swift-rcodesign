@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 set -euo pipefail
 
@@ -12,7 +12,8 @@ triples=(
     x86_64-apple-ios-simulator
     aarch64-unknown-linux-gnu
     x86_64-unknown-linux-gnu
-)
+    x86_64-unknown-freebsd
+  )
 
 mkdir -p "$bundle"
 
