@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -8,7 +8,7 @@ case "$(uname -s)" in
         export IPHONEOS_DEPLOYMENT_TARGET="${IPHONEOS_DEPLOYMENT_TARGET:-15.0}"
         default_targets="aarch64-apple-darwin x86_64-apple-darwin aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios"
         ;;
-    Linux) default_targets="$(rustc -vV | sed -n 's/^host: //p')" ;;
+    Linux | FreeBSD) default_targets="$(rustc -vV | sed -n 's/^host: //p')" ;;
     *) echo "Unsupported host platform: $(uname -s)" >&2; exit 1 ;;
 esac
 
@@ -30,7 +30,10 @@ for rust_target in ${RUST_TARGETS:-$default_targets}; do
         aarch64-apple-ios) swift_triple=arm64-apple-ios; sdk=iphoneos ;;
         aarch64-apple-ios-sim) swift_triple=arm64-apple-ios-simulator; sdk=iphonesimulator ;;
         x86_64-apple-ios) swift_triple=x86_64-apple-ios-simulator; sdk=iphonesimulator ;;
-        aarch64-unknown-linux-gnu | x86_64-unknown-linux-gnu) swift_triple="$rust_target"; sdk= ;;
+        aarch64-unknown-linux-gnu | \
+          x86_64-unknown-linux-gnu) swift_triple="$rust_target"; sdk= ;;
+        # This assumes Swift SDK targetting FreeBSD 15.1, which is correct as of now
+        x86_64-unknown-freebsd) swift_triple="${rust_target}15.1"; sdk= ;;
         *) echo "Unsupported target: $rust_target" >&2; exit 1 ;;
     esac
 

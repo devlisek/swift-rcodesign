@@ -36,6 +36,8 @@ jobs:
             target: aarch64-apple-ios-sim
           - runner: xcode-27
             target: x86_64-apple-ios
+          - runner: ubuntu-24.04
+            target: x86_64-unknown-freebsd
     name: Build (${{ matrix.target }})
     runs-on: ${{ matrix.runner }}
     env:
@@ -43,12 +45,34 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Build and test (FreeBSD)
+        if: contains(matrix.target, 'freebsd')
+        uses: vmactions/freebsd-vm@v1.6.1
+        with:
+          usesh: true
+          envs: RUST_TARGETS
+          prepare: |
+            set -eu
+            export PATH="$HOME/.cargo/bin:$PATH"
+            pkg install -y bash rustup-init swift6
+            rustup-init -y --profile minimal --default-toolchain 1.95.0
+            rustup target add "$RUST_TARGETS"
+          run: |
+            set -eu
+            export PATH="$HOME/.cargo/bin:$PATH:/usr/local/swift6/usr/local/bin"
+            make build
+            if [ "$RUST_TARGETS" = "$(rustc -vV | sed -n 's/^host: //p')" ]; then
+              make test-without-building
+            fi
+
       - name: Install Rust toolchain
+        if: "!contains(matrix.target, 'freebsd')"
         run: |
           rustup toolchain install 1.95.0 --profile minimal --component rustfmt,clippy
           rustup target add --toolchain 1.95.0 "$RUST_TARGETS"
 
       - name: Build and test
+        if: "!contains(matrix.target, 'freebsd')"
         run: |
           set -euo pipefail
           make build
