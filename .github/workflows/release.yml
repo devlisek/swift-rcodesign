@@ -145,11 +145,50 @@ jobs:
           path: ${{ runner.temp }}/${{ matrix.triple }}.tar.gz
           if-no-files-found: error
 
+  build-bsd:
+    needs: validate
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: freebsd
+            version: '15.2'
+            triple: x86_64-unknown-freebsd
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build and test
+        uses: cross-platform-actions/action@v1.9.0
+        with:
+          operating_system: ${{ matrix.os }}
+          version: ${{ matrix.version }}
+          run: |
+            set -eu
+            export PATH="$HOME/.cargo/bin:$PATH:/usr/local/swift6/usr/local/bin"
+            sudo pkg install -y bash rustup-init swift6
+            rustup-init -y --profile minimal --default-toolchain 1.95.0
+            make test
+
+      - name: Pack architecture slice
+        env:
+          TRIPLE: ${{ matrix.triple }}
+        run: |
+          set -euo pipefail
+          tar -C out/XToolRSBinary.artifactbundle -czf "$RUNNER_TEMP/$TRIPLE.tar.gz" "$TRIPLE"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: slice-${{ matrix.triple }}
+          path: ${{ runner.temp }}/${{ matrix.triple }}.tar.gz
+          if-no-files-found: error
+
   release:
     needs:
       - validate
       - build-linux
       - build-apple
+      - build-bsd
     runs-on: ubuntu-24.04
     env:
       ARCHIVE: XToolRSBinary.artifactbundle.zip
@@ -189,6 +228,8 @@ jobs:
           test -f "$BUNDLE/x86_64-apple-ios-simulator/libxtool_rs.a"
           test -f "$BUNDLE/aarch64-unknown-linux-gnu/libxtool_rs.a"
           test -f "$BUNDLE/x86_64-unknown-linux-gnu/libxtool_rs.a"
+          test -f "$BUNDLE/x86_64-unknown-freebsd/libxtool_rs.a"
+
           swift test
 
       - name: Archive artifact bundle
