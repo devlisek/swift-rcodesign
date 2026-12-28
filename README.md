@@ -130,6 +130,10 @@ Build the artifact bundle with `make build` before invoking SwiftPM from a sourc
 checkout. `make test-without-building` tests an existing bundle. Generated
 artifacts are ignored by Git.
 
+Set `XTL_SYSTEM_LIBRARIES=1` to link a `libxtool_rs` you built yourself instead
+of the artifact bundle. SwiftPM finds it with pkg-config as `xtool_rs`, whose
+`Cflags` must point to the directory with the headers from `include`.
+
 ## Releases
 
 As in xadi, `./scripts/release.sh <major|minor|patch|v1.2.3>` pushes a `source-*` tag.

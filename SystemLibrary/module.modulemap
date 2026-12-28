@@ -1,0 +1,5 @@
+module XToolRSBinary [system] [extern_c] {
+    header "shim.h"
+    link "xtool_rs"
+    export *
+}

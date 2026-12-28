@@ -15,6 +15,21 @@ let systemLibraries: [LinkerSetting] = [
     .linkedLibrary("util", .when(platforms: [.linux]))
 ]
 
+let useSystemLibrary = Context.environment["XTL_SYSTEM_LIBRARIES"] == "1"
+
+let binaryTarget: Target = if useSystemLibrary {
+    .systemLibrary(
+        name: "XToolRSBinary",
+        path: "SystemLibrary",
+        pkgConfig: "xtool_rs"
+    )
+} else {
+    .binaryTarget(
+        name: "XToolRSBinary",
+        path: "out/XToolRSBinary.artifactbundle"
+    )
+}
+
 let package = Package(
     name: "xtool-rs-libs",
     platforms: [.macOS(.v11), .iOS(.v15)],
@@ -33,10 +48,7 @@ let package = Package(
             dependencies: ["XToolRSBinary"],
             linkerSettings: systemLibraries
         ),
-        .binaryTarget(
-            name: "XToolRSBinary",
-            path: "out/XToolRSBinary.artifactbundle"
-        ),
+        binaryTarget,
         .testTarget(name: "RCodesignTests", dependencies: ["RCodesign"]),
         .testTarget(name: "XToolRasterTests", dependencies: ["XToolRaster"])
     ]
