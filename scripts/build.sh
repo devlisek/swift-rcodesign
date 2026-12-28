@@ -20,7 +20,7 @@ fi
 profile="${CARGO_PROFILE:-release}"
 output_profile="$profile"
 if [[ "$profile" == dev ]]; then output_profile=debug; fi
-bundle="out/RCodesignBinary.artifactbundle"
+bundle="out/XToolRSBinary.artifactbundle"
 
 # Override RUST_TARGETS to build only the host slice during local development.
 for rust_target in ${RUST_TARGETS:-$default_targets}; do
@@ -45,8 +45,8 @@ for rust_target in ${RUST_TARGETS:-$default_targets}; do
         cargo build --locked --profile "$profile" --target "$rust_target"
     fi
     mkdir -p "$bundle/$swift_triple"
-    archive="$bundle/$swift_triple/librcodesign_ffi.a"
-    cp "target/$rust_target/$output_profile/librcodesign_ffi.a" "$archive"
+    archive="$bundle/$swift_triple/libxtool_rs.a"
+    cp "target/$rust_target/$output_profile/libxtool_rs.a" "$archive"
     if [[ "$profile" == release ]]; then
         if [[ -n "$sdk" ]]; then
             xcrun strip -S -x "$archive"
@@ -57,5 +57,5 @@ for rust_target in ${RUST_TARGETS:-$default_targets}; do
 done
 
 mkdir -p "$bundle/include"
-cp include/rcodesign.h include/module.modulemap "$bundle/include/"
+cp include/*.h include/module.modulemap "$bundle/include/"
 ./scripts/update-info.sh "$bundle"

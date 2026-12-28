@@ -88,7 +88,7 @@ jobs:
           TRIPLE: ${{ matrix.triple }}
         run: |
           set -euo pipefail
-          tar -C out/RCodesignBinary.artifactbundle -czf "$RUNNER_TEMP/$TRIPLE.tar.gz" "$TRIPLE"
+          tar -C out/XToolRSBinary.artifactbundle -czf "$RUNNER_TEMP/$TRIPLE.tar.gz" "$TRIPLE"
 
       - uses: actions/upload-artifact@v7
         with:
@@ -137,7 +137,7 @@ jobs:
       - name: Pack architecture slice
         run: |
           set -euo pipefail
-          tar -C out/RCodesignBinary.artifactbundle -czf "$RUNNER_TEMP/$TRIPLE.tar.gz" "$TRIPLE"
+          tar -C out/XToolRSBinary.artifactbundle -czf "$RUNNER_TEMP/$TRIPLE.tar.gz" "$TRIPLE"
 
       - uses: actions/upload-artifact@v7
         with:
@@ -152,8 +152,8 @@ jobs:
       - build-apple
     runs-on: ubuntu-24.04
     env:
-      ARCHIVE: RCodesignBinary.artifactbundle.zip
-      BUNDLE: out/RCodesignBinary.artifactbundle
+      ARCHIVE: XToolRSBinary.artifactbundle.zip
+      BUNDLE: out/XToolRSBinary.artifactbundle
       SOURCE_TAG: ${{ needs.validate.outputs.source_tag }}
       SOURCE_COMMIT: ${{ needs.validate.outputs.source_commit }}
       TAG: ${{ needs.validate.outputs.tag }}
@@ -167,7 +167,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           pattern: slice-*
-          path: ${{ runner.temp }}/rcodesign-slices
+          path: ${{ runner.temp }}/xtool-rs-slices
           merge-multiple: true
 
       - name: Assemble and test artifact bundle
@@ -175,21 +175,20 @@ jobs:
           set -euo pipefail
 
           mkdir -p "$BUNDLE/include"
-          for archive in "$RUNNER_TEMP"/rcodesign-slices/*.tar.gz; do
+          for archive in "$RUNNER_TEMP"/xtool-rs-slices/*.tar.gz; do
             tar -xzf "$archive" -C "$BUNDLE"
           done
 
-          cp include/rcodesign.h "$BUNDLE/include/rcodesign.h"
-          cp include/module.modulemap "$BUNDLE/include/module.modulemap"
+          cp include/*.h include/module.modulemap "$BUNDLE/include/"
           ./scripts/update-info.sh "$BUNDLE" "$VERSION"
 
-          test -f "$BUNDLE/arm64-apple-macosx/librcodesign_ffi.a"
-          test -f "$BUNDLE/x86_64-apple-macosx/librcodesign_ffi.a"
-          test -f "$BUNDLE/arm64-apple-ios/librcodesign_ffi.a"
-          test -f "$BUNDLE/arm64-apple-ios-simulator/librcodesign_ffi.a"
-          test -f "$BUNDLE/x86_64-apple-ios-simulator/librcodesign_ffi.a"
-          test -f "$BUNDLE/aarch64-unknown-linux-gnu/librcodesign_ffi.a"
-          test -f "$BUNDLE/x86_64-unknown-linux-gnu/librcodesign_ffi.a"
+          test -f "$BUNDLE/arm64-apple-macosx/libxtool_rs.a"
+          test -f "$BUNDLE/x86_64-apple-macosx/libxtool_rs.a"
+          test -f "$BUNDLE/arm64-apple-ios/libxtool_rs.a"
+          test -f "$BUNDLE/arm64-apple-ios-simulator/libxtool_rs.a"
+          test -f "$BUNDLE/x86_64-apple-ios-simulator/libxtool_rs.a"
+          test -f "$BUNDLE/aarch64-unknown-linux-gnu/libxtool_rs.a"
+          test -f "$BUNDLE/x86_64-unknown-linux-gnu/libxtool_rs.a"
           swift test
 
       - name: Archive artifact bundle
@@ -198,7 +197,7 @@ jobs:
           set -euo pipefail
 
           pushd out >/dev/null
-          zip -qry "$RUNNER_TEMP/$ARCHIVE" RCodesignBinary.artifactbundle
+          zip -qry "$RUNNER_TEMP/$ARCHIVE" XToolRSBinary.artifactbundle
           popd >/dev/null
 
           checksum="$(swift package compute-checksum "$RUNNER_TEMP/$ARCHIVE")"
@@ -230,7 +229,7 @@ jobs:
 
           artifact_url="https://github.com/$GITHUB_REPOSITORY/releases/download/$SOURCE_TAG/$ARCHIVE"
           awk -v url="$artifact_url" -v checksum="$CHECKSUM" '
-            /path: "out\/RCodesignBinary\.artifactbundle"/ {
+            /path: "out\/XToolRSBinary\.artifactbundle"/ {
               match($0, /^[[:space:]]*/)
               indent = substr($0, RSTART, RLENGTH)
               print indent "url: \"" url "\","

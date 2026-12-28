@@ -8,3 +8,5 @@ or on its expiration date.
 `int main(void) { return 0; }` and ad-hoc signed with `{"name": "app"}` entitlements.
 It contains both XML and DER slots. Tests only parse this fixture; they never
 execute it, so entitlement-reading tests also run on Linux and other architectures.
+
+`pixel.png` is a single opaque red pixel, for testing images inside SVGs.

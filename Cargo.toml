@@ -1,16 +1,17 @@
 [package]
-name = "swift-rcodesign"
+name = "xtool-rs-libs"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.95"
 publish = false
 
 [lib]
-name = "rcodesign_ffi"
+name = "xtool_rs"
 # including rlib makes the archives much larger
 crate-type = ["staticlib"]
 
 [dependencies]
+# codesign
 apple-codesign = { version = "=0.29.0", default-features = false }
 plist = "1.8"
 pem = "3"
@@ -20,6 +21,11 @@ zeroize = "1"
 # discovers shared system libraries on the machine producing the artifact.
 bzip2-sys = { version = "0.1", features = ["static"] }
 lzma-sys = { version = "0.1", features = ["static"] }
+
+# raster
+# Pinned because a renderer update changes the pixels consumers get.
+hayro = { version = "=0.10.0", default-features = false }
+resvg = "=0.51.0"
 
 [profile.release]
 lto = "fat"

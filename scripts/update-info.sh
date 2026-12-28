@@ -18,12 +18,12 @@ mkdir -p "$bundle"
 
 available_triples=()
 for triple in "${triples[@]}"; do
-    [[ -f "$bundle/$triple/librcodesign_ffi.a" ]] || continue
+    [[ -f "$bundle/$triple/libxtool_rs.a" ]] || continue
     available_triples+=("$triple")
 done
 
 if (( ${#available_triples[@]} == 0 )); then
-    echo "No supported librcodesign_ffi.a variants found in $bundle" >&2
+    echo "No supported libxtool_rs.a variants found in $bundle" >&2
     exit 1
 fi
 
@@ -32,7 +32,7 @@ fi
 {
     "schemaVersion": "1.0",
     "artifacts": {
-        "RCodesignBinary": {
+        "XToolRSBinary": {
             "version": "$version",
             "type": "staticLibrary",
             "variants": [
@@ -40,7 +40,7 @@ EOF
 
     for index in "${!available_triples[@]}"; do
         triple="${available_triples[$index]}"
-        path="$triple/librcodesign_ffi.a"
+        path="$triple/libxtool_rs.a"
         comma=,
         if (( index == ${#available_triples[@]} - 1 )); then
             comma=

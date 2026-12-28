@@ -1,5 +1,5 @@
 import Foundation
-import RCodesignBinary
+import XToolRSBinary
 
 public enum RCodesign {
     public enum Identity: Sendable {
@@ -122,7 +122,9 @@ public enum RCodesign {
         }
     }
 
-    private static func check(_ name: String, _ operation: (UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>) -> Int32) throws {
+    private static func check(
+        _ name: String, _ operation: (UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>) -> Int32
+    ) throws {
         var error: UnsafeMutablePointer<CChar>?
         defer { rcodesign_error_free(error) }
         guard operation(&error) == 0 else {

@@ -1,4 +1,5 @@
-module RCodesignBinary [extern_c] {
+module XToolRSBinary [extern_c] {
     header "rcodesign.h"
+    header "xtrs_raster.h"
     export *
 }

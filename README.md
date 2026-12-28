@@ -1,17 +1,27 @@
-# swift-rcodesign
+# xtool-rs-libs
 
-Swift bindings to [apple-codesign](https://github.com/indygreg/apple-platform-rs/tree/main/apple-codesign).
+Swift bindings to the Rust libraries used by [xtool](https://github.com/xtool-org/xtool):
+
+| Product | Purpose | Built on |
+| --- | --- | --- |
+| `RCodesign` | Code signing | [apple-codesign](https://github.com/indygreg/apple-platform-rs/tree/main/apple-codesign) |
+| `XToolRaster` | SVG and PDF rasterization | [resvg](https://github.com/linebender/resvg), [hayro](https://github.com/LaurenzV/hayro) |
 
 WARNING: VERY VIBE CODED
 
-The Rust crate builds a static library containing its Rust dependencies. Like
-[xadi](https://github.com/xtool-org/xadi), `scripts/build.sh` packages it in a
-SwiftPM static-library artifact bundle. Consumers of a published package need
-Swift 6.2+, but do not need Rust. Supported platforms are macOS 11+ and glibc
-Linux on arm64 and x86_64, iOS 15+ on arm64 devices, and the iOS Simulator on
-arm64 and x86_64.
+The Rust crate builds one static library containing every module and its Rust
+dependencies. They can't be split up: each Rust static library embeds its own
+copy of the standard library, so linking two into one binary can fail with
+duplicate symbols. Linkers with dead stripping enabled, the default for SwiftPM
+release builds, drop the modules that you don't use.
 
-## API
+Like [xadi](https://github.com/xtool-org/xadi), `scripts/build.sh` packages the
+library in a SwiftPM static-library artifact bundle. Consumers of a published
+package need Swift 6.2+, but do not need Rust. Supported platforms are macOS 11+
+and glibc Linux on arm64 and x86_64, iOS 15+ on arm64 devices, and the iOS
+Simulator on arm64 and x86_64.
+
+## RCodesign
 
 ```swift
 import Foundation
@@ -65,10 +75,35 @@ binaries use the first architecture in file order. XML entitlements take precede
 XML bytes are preserved, and DER is decoded when XML is absent. Reading does not verify the signature or trust,
 and malformed inputs throw rather than being treated as absent entitlements.
 
-`include/rcodesign.h` documents the C ABI and allocation contracts. The Swift
-wrapper frees Rust error allocations and throws owned errors. Rust unwinding
-panics are caught before returning through C. Selective metadata preservation
-is not exposed yet. The ABI is experimental until version 1.0.
+Selective metadata preservation is not exposed yet.
+
+## XToolRaster
+
+```swift
+import XToolRaster
+
+let size = try SVGRenderer.size(of: svg)
+let image = try SVGRenderer.render(svg, width: Int(size.width) * 2, height: Int(size.height) * 2)
+image.pixels // premultiplied BGRA
+
+let page = try PDFRenderer.pageSize(of: pdf)
+let icon = try PDFRenderer.render(pdf, width: Int(page.width) * 2, height: Int(page.height) * 2)
+```
+
+Images are rendered in sRGB on a transparent background. Only the first page of a
+PDF is rendered.
+
+Text in SVGs uses the fonts installed on the machine, and falls back to
+another if the requested font is missing. PDFs have to embed their fonts. Text without
+a usable font is an error, rather than being left out. SVGs can embed images as data
+URLs, but can't refer to other files.
+
+## C ABI
+
+The headers in `include` document the C ABI and allocation contracts. The Swift
+wrappers free Rust error allocations and throw owned errors. Rust unwinding
+panics are caught before returning through C. The ABI is experimental until
+version 1.0.
 
 ## Development
 
