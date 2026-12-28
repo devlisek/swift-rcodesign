@@ -25,7 +25,8 @@ let package = Package(
         ),
         .binaryTarget(
             name: "RCodesignBinary",
-            path: "out/RCodesignBinary.artifactbundle"
+            url: "https://github.com/devlisek/swift-rcodesign/releases/download/source-0.2.0+freebsd/RCodesignBinary.artifactbundle.zip",
+            checksum: "3f9237e82e9cc45c842780f2234f409b95f5c5e534884659c1bbe37cf0f7cc08"
         ),
         .testTarget(name: "RCodesignTests", dependencies: ["RCodesign"])
     ]
