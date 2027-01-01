@@ -26,7 +26,8 @@ let binaryTarget: Target = if useSystemLibrary {
 } else {
     .binaryTarget(
         name: "XToolRSBinary",
-        path: "out/XToolRSBinary.artifactbundle"
+        url: "https://github.com/devlisek/swift-rcodesign/releases/download/source-0.3.0+freebsd/XToolRSBinary.artifactbundle.zip",
+        checksum: "2b807db2453d8a8aaca32f5418063132f64324c50ab583d05346bb0c706bd43d"
     )
 }
 
